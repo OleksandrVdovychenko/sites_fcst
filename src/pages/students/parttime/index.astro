@@ -1,16 +1,25 @@
 ---
 // /students/parttime/ — заочна форма навчання. Графік освітнього процесу вже є
 // на окремій сторінці /students/parttime/grafik/ (реальні дані); решта пунктів —
-// заглушки до появи контенту. Прибрати "stub" стан, коли з'явиться реальний контент.
+// заглушки до появи контенту. Склад груп (без ПІБ студентів) — з parttime-groups.json. Склад груп (без ПІБ студентів) — з parttime-groups.json. Прибрати "stub" стан, коли з'явиться реальний контент.
 import Base from "../../../layouts/Base.astro";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import CtaBand from "../../../components/CtaBand.astro";
 import rozklad from "../../../data/parttime-rozklad.json";
+import groupsData from "../../../data/parttime-groups.json";
 
 const items = [
-  { id: "spysky-hrup", title: "Списки груп", text: "Списки груп заочної форми готуються до публікації." },
   { id: "dokumenty", title: "Накази, положення, інструкції", text: "Накази та положення, що стосуються заочної форми навчання, готуються до публікації." },
 ];
+
+// Блоки «курс + ступінь» для списку груп; ПІБ студентів на сайті не публікуємо.
+const blocks: { key: string; label: string; groups: typeof groupsData.groups }[] = [];
+for (const g of groupsData.groups) {
+  const key = `${g.course}-${g.degree}`;
+  let b = blocks.find((x) => x.key === key);
+  if (!b) blocks.push((b = { key, label: `${g.course} курс · ${g.degree === "Бакалавр" ? "бакалаври" : "магістри"}`, groups: [] }));
+  b.groups.push(g);
+}
 
 // "dd.mm.yyyy" → "28 вересня, понеділок" (UTC, щоб не залежати від часового поясу збірки).
 const fmtDay = (s: string) => {
@@ -27,7 +36,7 @@ const fmtDay = (s: string) => {
     <p class="eyebrow">Здобувачам · заочна форма</p>
     <h1 class="display">Заочна форма навчання</h1>
     <p class="lead">
-      Графік освітнього процесу за групами вже доступний. Решта розділу наповнюється —
+      Графік освітнього процесу, списки груп і розклад сесії вже доступні. Решта розділу наповнюється —
       за актуальною інформацією звертайтеся до деканату.
     </p>
     <a class="btn-outline" href="/students/parttime/grafik/">Графік освітнього процесу за групою →</a>
@@ -40,6 +49,44 @@ const fmtDay = (s: string) => {
           <h2>{it.title}</h2>
           <p>{it.text}</p>
           <a class="stub-link" href="/contacts/">Уточнити в деканаті →</a>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="rz-card" id="spysky-hrup">
+      <p class="eyebrow">Заочна форма навчання</p>
+      <h2 class="display">Списки груп</h2>
+      <p class="rz-hint">Групи заочної форми за курсами й ступенями. Склад групи (список студентів) уточнюйте в деканаті.</p>
+
+      <div class="rz-pills" id="gl-pills" role="group" aria-label="Курс і ступінь" hidden>
+        <button type="button" class="rz-pill gl-pill" data-block="all" aria-pressed="true">Усі</button>
+        {blocks.map((b) => (
+          <button type="button" class="rz-pill gl-pill" data-block={b.key} aria-pressed="false">{b.label}</button>
+        ))}
+      </div>
+
+      {blocks.map((b) => (
+        <div class="gl-block" data-block={b.key}>
+          <h3>{b.label}</h3>
+          <div class="rz-table-wrap">
+            <table>
+              <thead>
+                <tr><th>Група</th><th>Спеціальність</th><th>Освітня програма</th><th>Студентів</th></tr>
+              </thead>
+              <tbody>
+                {b.groups.map((g) => (
+                  <tr>
+                    <td class="c-code"><code>{g.code}</code></td>
+                    <td>{g.specialty}</td>
+                    <td>{g.program}</td>
+                    <td class="c-num">{g.count ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ))}
     </div>
@@ -171,11 +218,27 @@ h1 { color: var(--deep); font-size: clamp(2rem, 4vw, 2.8rem); margin: 12px 0 0; 
 .c-type { white-space: nowrap; }
 .c-code code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .86rem; background: var(--tint); padding: 2px 7px; border-radius: 5px; color: var(--deep); }
 
+.gl-block { margin-top: 22px; }
+.gl-block[hidden] { display: none; }
+.gl-block h3 { color: var(--deep); font-size: .95rem; margin: 0 0 8px; }
+.c-num { text-align: center; white-space: nowrap; }
 .rz-foot { color: var(--muted); font-size: .82rem; line-height: 1.55; margin: 20px 0 0; }
 .rz-dl { margin-top: 16px; }
 </style>
 
 <script>
+  const glPills = document.getElementById("gl-pills");
+  if (glPills) {
+    const blocks = Array.from(document.querySelectorAll<HTMLElement>(".gl-block"));
+    const buttons = Array.from(glPills.querySelectorAll<HTMLButtonElement>(".gl-pill"));
+    const show = (key: string) => {
+      blocks.forEach((b) => { b.hidden = key !== "all" && b.dataset.block !== key; });
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.block === key)));
+    };
+    glPills.hidden = false;
+    buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.block!)));
+  }
+
   const pills = document.getElementById("rz-pills");
   if (pills) {
     const groups = Array.from(document.querySelectorAll<HTMLElement>(".rz-group"));
