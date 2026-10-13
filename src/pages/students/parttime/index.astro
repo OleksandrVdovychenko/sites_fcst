@@ -58,7 +58,7 @@ const fmtDay = (s: string) => {
     <div class="rz-card" id="spysky-hrup">
       <p class="eyebrow">Заочна форма навчання</p>
       <h2 class="display">Списки груп</h2>
-      <p class="rz-hint">Групи заочної форми за курсами й ступенями. Склад групи (список студентів) уточнюйте в деканаті.</p>
+      <p class="rz-hint">Групи заочної форми за курсами й ступенями. Натисніть на групу, щоб побачити її склад.</p>
 
       <div class="rz-pills" id="gl-pills" role="group" aria-label="Курс і ступінь" hidden>
         <button type="button" class="rz-pill gl-pill" data-block="all" aria-pressed="true">Усі</button>
@@ -70,23 +70,18 @@ const fmtDay = (s: string) => {
       {blocks.map((b) => (
         <div class="gl-block" data-block={b.key}>
           <h3>{b.label}</h3>
-          <div class="rz-table-wrap">
-            <table>
-              <thead>
-                <tr><th>Група</th><th>Спеціальність</th><th>Освітня програма</th><th>Студентів</th></tr>
-              </thead>
-              <tbody>
-                {b.groups.map((g) => (
-                  <tr>
-                    <td class="c-code"><code>{g.code}</code></td>
-                    <td>{g.specialty}</td>
-                    <td>{g.program}</td>
-                    <td class="c-num">{g.count ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {b.groups.map((g) => (
+            <details class="gl-group">
+              <summary>
+                <code>{g.code}</code>
+                <span class="gl-info">{g.specialty} · {g.program}</span>
+                <span class="gl-count">{g.students.length}</span>
+              </summary>
+              <ol class="gl-list">
+                {g.students.map((n) => <li>{n}</li>)}
+              </ol>
+            </details>
+          ))}
         </div>
       ))}
     </div>
@@ -221,7 +216,20 @@ h1 { color: var(--deep); font-size: clamp(2rem, 4vw, 2.8rem); margin: 12px 0 0; 
 .gl-block { margin-top: 22px; }
 .gl-block[hidden] { display: none; }
 .gl-block h3 { color: var(--deep); font-size: .95rem; margin: 0 0 8px; }
-.c-num { text-align: center; white-space: nowrap; }
+.gl-group { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 8px; background: #fff; }
+.gl-group summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; cursor: pointer;
+  padding: 11px 14px; list-style: none;
+}
+.gl-group summary::-webkit-details-marker { display: none; }
+.gl-group summary::before { content: "▸"; color: var(--primary); }
+.gl-group[open] summary::before { content: "▾"; }
+.gl-group[open] summary { border-bottom: 1px solid var(--line); background: var(--tint); }
+.gl-group code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 700; color: var(--deep); }
+.gl-info { flex: 1 1 260px; color: var(--muted); font-size: .88rem; }
+.gl-count { font-size: .78rem; font-weight: 800; color: #39406a; background: var(--tint); border: 1px solid var(--line); padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
+.gl-count::after { content: " ст."; }
+.gl-list { margin: 0; padding: 12px 14px 14px 40px; columns: 2 280px; column-gap: 28px; color: #404869; font-size: .92rem; line-height: 1.7; }
 .rz-foot { color: var(--muted); font-size: .82rem; line-height: 1.55; margin: 20px 0 0; }
 .rz-dl { margin-top: 16px; }
 </style>
