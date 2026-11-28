@@ -130,7 +130,9 @@ const readmissionDocs = [
     <div class="debt-card" id="zaborhovanist">
       <p class="eyebrow">Денна форма навчання</p>
       <h2 class="display">Графік складання академічної заборгованості</h2>
-      <p>Графік перескладань і ліквідації академічної заборгованості — окремий для кожної кафедри. Оберіть свою:</p>
+      <p>Знайдіть свої перескладання за групою, кафедрою чи викладачем — з датою, парою й кодом класу:</p>
+      <a class="btn-outline" href="/students/fulltime/zaborhovanist/">Графік за групою, кафедрою, викладачем →</a>
+      <p class="debt-orig">Оригінальні графіки кафедр (Google Docs):</p>
       <ul class="dept-links">
         {debtSchedules.map((d) => (
           <li>
@@ -238,6 +240,8 @@ h1 { color: var(--deep); font-size: clamp(2rem, 4vw, 2.8rem); margin: 12px 0 0; 
 .debt-card h2.display { color: var(--deep); font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 10px 0 16px; }
 .debt-card > p { color: #404869; font-size: .98rem; line-height: 1.65; margin: 0 0 20px; max-width: 70ch; }
 
+.debt-card > .btn-outline { margin-top: 0; }
+.debt-card > p.debt-orig { margin: 28px 0 14px; font-weight: 700; color: var(--deep); font-size: .92rem; }
 .dept-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dept-links a {
   display: flex; flex-direction: column; gap: 6px; padding: 16px 18px;
