@@ -2,15 +2,18 @@
 // /students/fulltime/zaborhovanist/ — графік ліквідації академічної заборгованості (денна форма).
 // Оригінал — 9 документів Google Docs (по одному на кафедру), їх таблиці розібрано в
 // src/data/fulltime-debt.json: дата, пара, група(и), дисципліна, викладач, код класу.
-// Тут — пошук за групою, кафедрою та викладачем і хронологія за днями. Оригінали лишаються
-// доступними внизу сторінки; у разі розбіжностей чинним є оригінал кафедри.
+// Пошук — за ОДНИМ критерієм на вибір (група / кафедра / викладач), без комбінації фільтрів.
+// Оригінали лишаються доступними внизу сторінки; у разі розбіжностей чинним є оригінал кафедри.
 import Base from "../../../layouts/Base.astro";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import data from "../../../data/fulltime-debt.json";
 
-const groups = [...new Set(data.entries.flatMap((e) => e.groups))].sort((a, b) => a.localeCompare(b, "uk"));
-const teachers = [...new Set(data.entries.flatMap((e) => e.teachers))].sort((a, b) => a.localeCompare(b, "uk"));
-const clientData = { entries: data.entries };
+const options = {
+  group: [...new Set(data.entries.flatMap((e) => e.groups))].sort((a, b) => a.localeCompare(b, "uk")),
+  dept: data.departments.map((d) => d.name),
+  teacher: [...new Set(data.entries.flatMap((e) => e.teachers))].sort((a, b) => a.localeCompare(b, "uk")),
+};
+const clientData = { entries: data.entries, options };
 ---
 <Base
   title="Графік ліквідації академічної заборгованості · денна форма · ФКНТ"
@@ -21,41 +24,38 @@ const clientData = { entries: data.entries };
     <p class="eyebrow">Денна форма навчання · непарний семестр 2026–2027 н.р.</p>
     <h1 class="display">Графік ліквідації академічної заборгованості</h1>
     <p class="lead">
-      Оберіть свою групу, кафедру або викладача — нижче з'являться дата, пара, дисципліна й код
-      класу для кожного перескладання. Дані перенесено з графіків кафедр; оригінали — внизу сторінки.
+      Оберіть, за чим шукати — за групою, кафедрою або викладачем, — і виберіть значення зі списку.
+      З'являться дата, пара, дисципліна й код класу для кожного перескладання. Дані перенесено з
+      графіків кафедр; оригінали — внизу сторінки.
     </p>
   </section>
 
   <section class="wrap section">
     <div class="dbt-card">
-      <div class="dbt-filters">
-        <label class="dbt-field">
-          <span>Група</span>
-          <input type="text" id="dbt-group" list="dbt-groups" placeholder="Наприклад, Б-F2-25-1-ПІ або F2-25" autocomplete="off" />
-          <datalist id="dbt-groups">{groups.map((g) => <option value={g} />)}</datalist>
-        </label>
-        <label class="dbt-field">
-          <span>Кафедра</span>
-          <select id="dbt-dept">
-            <option value="">Усі кафедри</option>
-            {data.departments.map((d) => <option value={d.name}>{d.name}</option>)}
-          </select>
-        </label>
-        <label class="dbt-field">
-          <span>Викладач</span>
-          <input type="text" id="dbt-teacher" list="dbt-teachers" placeholder="Прізвище, наприклад, Колганова" autocomplete="off" />
-          <datalist id="dbt-teachers">{teachers.map((t) => <option value={t} />)}</datalist>
-        </label>
+      <div class="dbt-modes" id="dbt-modes" role="group" aria-label="Шукати за">
+        <button type="button" class="dbt-pill" data-mode="group" aria-pressed="true">За групою</button>
+        <button type="button" class="dbt-pill" data-mode="dept" aria-pressed="false">За кафедрою</button>
+        <button type="button" class="dbt-pill" data-mode="teacher" aria-pressed="false">За викладачем</button>
       </div>
-      <div class="dbt-actions">
-        <label class="dbt-check" id="dbt-streams-wrap" hidden>
-          <input type="checkbox" id="dbt-streams" /> Показати заняття для потоків, де група не вказана
-        </label>
-        <button type="button" class="dbt-reset" id="dbt-reset">Скинути фільтри</button>
+
+      <div class="dbt-combo" id="dbt-combo">
+        <label class="dbt-label" for="dbt-input" id="dbt-label">Група</label>
+        <div class="dbt-inputwrap">
+          <input
+            type="text" id="dbt-input" autocomplete="off" role="combobox"
+            aria-expanded="false" aria-controls="dbt-listbox" aria-autocomplete="list"
+          />
+          <button type="button" class="dbt-clear" id="dbt-clear" aria-label="Очистити" hidden>×</button>
+          <ul class="dbt-listbox" id="dbt-listbox" role="listbox" hidden></ul>
+        </div>
       </div>
-      <div class="dbt-days" id="dbt-days" role="group" aria-label="День"></div>
+
+      <label class="dbt-check" id="dbt-streams-wrap" hidden>
+        <input type="checkbox" id="dbt-streams" /> Показати також заняття для потоків, де група не вказана
+      </label>
     </div>
 
+    <div class="dbt-days" id="dbt-days" role="navigation" aria-label="Перейти до дня" hidden></div>
     <p class="dbt-count" id="dbt-count" aria-live="polite"></p>
     <div id="dbt-results"></div>
     <noscript><p class="dbt-empty">Для пошуку потрібен JavaScript. Графіки кафедр у вигляді документів — нижче.</p></noscript>
@@ -83,22 +83,37 @@ h2.display { color: var(--deep); font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 
 .lead { margin-top: 14px; max-width: 66ch; }
 .section { padding: 20px 24px 28px; }
 
-.dbt-card { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 1.25rem 1.5rem; }
-.dbt-filters { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.dbt-field { display: flex; flex-direction: column; gap: 6px; }
-.dbt-field span { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.dbt-field input, .dbt-field select {
-  height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line);
-  background: var(--tint); color: var(--ink); padding: 0 14px; font: inherit; font-size: .95rem; width: 100%;
-}
-.dbt-field input:focus-visible, .dbt-field select:focus-visible { outline: 3px solid var(--signal); outline-offset: 1px; }
-.dbt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.dbt-check { font-size: .86rem; color: #404869; display: inline-flex; gap: 8px; align-items: center; }
-.dbt-check[hidden] { display: none; }
-.dbt-reset { font: inherit; font-weight: 700; font-size: .86rem; color: var(--primary); background: none; border: 0; cursor: pointer; padding: 6px 2px; margin-left: auto; }
-.dbt-reset:hover { color: var(--deep); text-decoration: underline; }
-.dbt-days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* overflow лишається visible — інакше випадаючий список обрізався б краєм картки */
+.dbt-card { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 1.25rem 1.5rem; position: relative; }
+.dbt-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 
+.dbt-label { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.dbt-inputwrap { position: relative; max-width: 560px; }
+.dbt-inputwrap input {
+  width: 100%; height: 46px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--tint); color: var(--ink); padding: 0 40px 0 14px; font: inherit; font-size: .95rem;
+}
+.dbt-inputwrap input:focus-visible { outline: 3px solid var(--signal); outline-offset: 1px; }
+.dbt-clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px;
+  border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%;
+}
+.dbt-clear:hover { color: var(--deep); background: var(--tint); }
+.dbt-clear[hidden] { display: none; }
+
+/* Список прикріплений рівно під полем (top:100%) і не виходить за його ширину */
+.dbt-listbox {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+  margin: 0; padding: 4px; list-style: none; max-height: min(320px, 50vh); overflow-y: auto;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow);
+}
+.dbt-listbox[hidden] { display: none; }
+
+.dbt-check { display: inline-flex; gap: 8px; align-items: center; font-size: .86rem; color: #404869; margin-top: 14px; }
+.dbt-check[hidden] { display: none; }
+
+.dbt-days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.dbt-days[hidden] { display: none; }
 .dbt-count { font-size: .84rem; color: var(--muted); margin: 16px 0 10px; }
 
 .dbt-originals p { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
@@ -117,6 +132,12 @@ h2.display { color: var(--deep); font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 
 .dbt-pill[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .dbt-pill small { opacity: .75; font-weight: 600; margin-left: 4px; }
 
+.dbt-opt { padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: .92rem; color: var(--ink); }
+.dbt-opt[aria-selected="true"], .dbt-opt:hover { background: var(--tint); color: var(--deep); }
+.dbt-opt mark { background: color-mix(in srgb, var(--signal) 45%, transparent); color: inherit; border-radius: 2px; }
+.dbt-opt-empty { padding: 10px 12px; color: var(--muted); font-size: .88rem; }
+.dbt-opt-more { padding: 8px 12px; color: var(--muted); font-size: .78rem; border-top: 1px solid var(--line); margin-top: 4px; }
+
 .dbt-empty { color: var(--muted); font-size: .92rem; padding: 1.5rem .5rem; text-align: center; }
 
 .dbt-day { margin-top: 22px; scroll-margin-top: 90px; }
@@ -130,7 +151,6 @@ h2.display { color: var(--deep); font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; padding: 14px 16px;
 }
 .dbt-pair { font-weight: 800; color: var(--deep); font-size: .95rem; font-variant-numeric: tabular-nums; }
-.dbt-pair small { display: block; font-weight: 600; color: var(--muted); font-size: .75rem; margin-top: 2px; }
 .dbt-main { min-width: 0; }
 .dbt-main h3 { margin: 0; font-size: 1rem; color: var(--ink); }
 .dbt-teacher { margin: 3px 0 8px; color: #404869; font-size: .9rem; }
@@ -163,21 +183,32 @@ type Entry = {
   subject: string;
   teachers: string[];
 };
+type Mode = "group" | "dept" | "teacher";
 
-const ENTRIES: Entry[] = JSON.parse(document.getElementById("dbt-data")?.textContent || "{}").entries ?? [];
+const PAYLOAD = JSON.parse(document.getElementById("dbt-data")?.textContent || "{}");
+const ENTRIES: Entry[] = PAYLOAD.entries ?? [];
+const OPTIONS: Record<Mode, string[]> = PAYLOAD.options ?? { group: [], dept: [], teacher: [] };
 
-const groupInput = document.getElementById("dbt-group") as HTMLInputElement;
-const deptSelect = document.getElementById("dbt-dept") as HTMLSelectElement;
-const teacherInput = document.getElementById("dbt-teacher") as HTMLInputElement;
+const modesEl = document.getElementById("dbt-modes") as HTMLElement;
+const labelEl = document.getElementById("dbt-label") as HTMLElement;
+const input = document.getElementById("dbt-input") as HTMLInputElement;
+const clearBtn = document.getElementById("dbt-clear") as HTMLButtonElement;
+const listbox = document.getElementById("dbt-listbox") as HTMLElement;
 const streamsWrap = document.getElementById("dbt-streams-wrap") as HTMLElement;
 const streamsBox = document.getElementById("dbt-streams") as HTMLInputElement;
-const resetBtn = document.getElementById("dbt-reset") as HTMLButtonElement;
 const daysEl = document.getElementById("dbt-days") as HTMLElement;
 const countEl = document.getElementById("dbt-count") as HTMLElement;
 const resultsEl = document.getElementById("dbt-results") as HTMLElement;
 
+const MODE_META: Record<Mode, { label: string; placeholder: string }> = {
+  group: { label: "Група", placeholder: "Шифр групи, наприклад Б-F2-25-1-ПІ або F2-25" },
+  dept: { label: "Кафедра", placeholder: "Назва кафедри" },
+  teacher: { label: "Викладач", placeholder: "Прізвище, наприклад Колганова" },
+};
 const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const WEEKDAYS = ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"];
+const WD_SHORT = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
+const MAX_OPTIONS = 60;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -185,136 +216,209 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const LOOKALIKE: Record<string, string> = { А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O", Р: "P", С: "C", Т: "T", Х: "X", І: "I" };
 const norm = (s: string) => s.toUpperCase().replace(/\s+/g, "").replace(/[АВЕКМНОРСТХІ]/g, (c) => LOOKALIKE[c]);
 
-const parseDate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return { day: d, month: MONTHS[m - 1], weekday: WEEKDAYS[dt.getUTCDay()], year: y };
+const ymd = (iso: string) => iso.split("-").map(Number) as [number, number, number];
+const dayLabel = (iso: string) => {
+  const [y, m, d] = ymd(iso);
+  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MONTHS[m - 1]} ${y}`;
 };
-const dayLabel = (iso: string) => { const p = parseDate(iso); return `${p.weekday}, ${p.day} ${p.month} ${p.year}`; };
-const WD_SHORT = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
 const dayShort = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = ymd(iso);
   return `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")} · ${WD_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`;
 };
 
-type State = { group: string; dept: string; teacher: string; day: string; streams: boolean };
-const state: State = { group: "", dept: "", teacher: "", day: "", streams: false };
+// Один критерій: mode + query. Жодних комбінацій.
+const state: { mode: Mode; q: string; streams: boolean } = { mode: "group", q: "", streams: false };
 
-function matches(e: Entry, ignoreDay = false) {
-  if (state.dept && e.dept !== state.dept) return false;
-  const tq = state.teacher.trim().toLowerCase();
-  if (tq && !e.teachers.some((t) => t.toLowerCase().includes(tq))) return false;
-  const gq = norm(state.group);
-  if (gq) {
-    const hit = e.groups.some((g) => norm(g).includes(gq));
-    if (!hit && !(state.streams && e.groups.length === 0)) return false;
-  }
-  if (!ignoreDay && state.day && e.date !== state.day) return false;
-  return true;
+function matches(e: Entry) {
+  const raw = state.q.trim();
+  if (!raw) return false;
+  if (state.mode === "dept") return e.dept.toLowerCase().includes(raw.toLowerCase());
+  if (state.mode === "teacher") return e.teachers.some((t) => t.toLowerCase().includes(raw.toLowerCase()));
+  const gq = norm(raw);
+  return e.groups.some((g) => norm(g).includes(gq)) || (state.streams && e.groups.length === 0);
 }
-const hasFilter = () => !!(state.group.trim() || state.dept || state.teacher.trim() || state.day);
 
 function pairLabel(e: Entry) {
   if (e.time) return `<div class="dbt-pair">${esc(e.time)}</div>`;
   if (!e.pairs.length) return `<div class="dbt-pair">—</div>`;
-  const list = e.pairs.join(", ");
-  return `<div class="dbt-pair">${esc(list)} ${e.pairs.length > 1 ? "пари" : "пара"}</div>`;
+  return `<div class="dbt-pair">${esc(e.pairs.join(", "))} ${e.pairs.length > 1 ? "пари" : "пара"}</div>`;
 }
 
 function renderItem(e: Entry) {
-  const gq = norm(state.group);
+  const gq = state.mode === "group" ? norm(state.q) : "";
   const chips = e.groups.map((g) => `<span class="dbt-chip${gq && norm(g).includes(gq) ? " is-match" : ""}">${esc(g)}</span>`).join("");
   const note = e.groupNote ? `<span class="dbt-note">${esc(e.groupNote)}</span>` : "";
-  const teachers = e.teachers.map(esc).join(", ");
   const code = e.code ? ` · Код класу / ауд.: <code>${esc(e.code)}</code>` : "";
   return `<article class="dbt-item">
     ${pairLabel(e)}
     <div class="dbt-main">
       <h3>${esc(e.subject)}${e.elective ? '<span class="dbt-badge">Вибіркова</span>' : ""}</h3>
-      <p class="dbt-teacher">${teachers}</p>
+      <p class="dbt-teacher">${e.teachers.map(esc).join(", ")}</p>
       ${chips || note ? `<div class="dbt-groups">${chips}${note}</div>` : ""}
       <p class="dbt-meta">Кафедра ${esc(e.dept)}${code}</p>
     </div>
   </article>`;
 }
 
-function renderDays() {
-  const counts = new Map<string, number>();
-  ENTRIES.forEach((e) => { if (matches(e, true)) counts.set(e.date, (counts.get(e.date) ?? 0) + 1); });
-  const dates = [...new Set(ENTRIES.map((e) => e.date))].sort();
+function renderResults() {
+  streamsWrap.hidden = !(state.mode === "group" && state.q.trim());
+  clearBtn.hidden = !state.q;
+  daysEl.hidden = true;
   daysEl.innerHTML = "";
-  const mk = (label: string, value: string, count?: number) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "dbt-pill";
-    b.innerHTML = count === undefined ? esc(label) : `${esc(label)}<small>${count}</small>`;
-    b.setAttribute("aria-pressed", String(state.day === value));
-    b.addEventListener("click", () => { state.day = value; render(); });
-    daysEl.appendChild(b);
-  };
-  mk("Усі дні", "");
-  dates.forEach((d) => { const c = counts.get(d) ?? 0; if (c || state.day === d) mk(dayShort(d), d, c); });
-}
 
-function render() {
-  // Чекбокс «потоки» має сенс лише коли вказано групу.
-  streamsWrap.hidden = !state.group.trim();
-  renderDays();
-
-  if (!hasFilter()) {
+  if (!state.q.trim()) {
     countEl.textContent = `Усього занять у графіку: ${ENTRIES.length}`;
-    resultsEl.innerHTML = `<p class="dbt-empty">Оберіть групу, кафедру або викладача — і тут з'явиться розклад перескладань за днями.</p>`;
+    resultsEl.innerHTML = `<p class="dbt-empty">Оберіть, за чим шукати, і виберіть значення зі списку — тут з'явиться розклад перескладань за днями.</p>`;
     syncUrl();
     return;
   }
-  const rows = ENTRIES.filter((e) => matches(e));
-  countEl.textContent = rows.length ? `Знайдено занять: ${rows.length}` : "";
+  const rows = ENTRIES.filter(matches);
   if (!rows.length) {
-    resultsEl.innerHTML = `<p class="dbt-empty">Нічого не знайдено. Перевірте написання шифру групи чи прізвища або скиньте фільтри.</p>`;
+    countEl.textContent = "";
+    resultsEl.innerHTML = `<p class="dbt-empty">Нічого не знайдено. Перевірте написання або оберіть значення зі списку.</p>`;
     syncUrl();
     return;
   }
+  countEl.textContent = `Знайдено занять: ${rows.length}`;
   const byDay = new Map<string, Entry[]>();
   rows.forEach((e) => { (byDay.get(e.date) ?? byDay.set(e.date, []).get(e.date)!).push(e); });
-  resultsEl.innerHTML = [...byDay.keys()].sort().map((d) =>
-    `<section class="dbt-day"><h2>${esc(dayLabel(d))}</h2><div class="dbt-list">${byDay.get(d)!.map(renderItem).join("")}</div></section>`,
+  const dates = [...byDay.keys()].sort();
+  resultsEl.innerHTML = dates.map((d) =>
+    `<section class="dbt-day" id="dbt-day-${d}"><h2>${esc(dayLabel(d))}</h2><div class="dbt-list">${byDay.get(d)!.map(renderItem).join("")}</div></section>`,
   ).join("");
+
+  // Дні — це навігація по знайденому, а не додатковий фільтр.
+  if (dates.length > 1) {
+    dates.forEach((d) => {
+      const a = document.createElement("button");
+      a.type = "button";
+      a.className = "dbt-pill";
+      a.innerHTML = `${esc(dayShort(d))}<small>${byDay.get(d)!.length}</small>`;
+      a.addEventListener("click", () => document.getElementById(`dbt-day-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      daysEl.appendChild(a);
+    });
+    daysEl.hidden = false;
+  }
   syncUrl();
 }
 
-function syncUrl() {
-  const p = new URLSearchParams();
-  if (state.group.trim()) p.set("group", state.group.trim());
-  if (state.dept) p.set("dept", state.dept);
-  if (state.teacher.trim()) p.set("teacher", state.teacher.trim());
-  if (state.day) p.set("day", state.day);
-  if (state.streams) p.set("streams", "1");
-  const q = p.toString();
-  history.replaceState(null, "", location.pathname + (q ? `?${q}` : ""));
+/* ---------- випадаючий список (combobox) ---------- */
+let active = -1;
+let optionNodes: HTMLElement[] = [];
+
+function highlight(text: string, q: string) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return esc(text);
+  return `${esc(text.slice(0, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length))}`;
+}
+function visibleOptions() {
+  const all = OPTIONS[state.mode];
+  const raw = input.value.trim();
+  if (!raw) return all;
+  if (state.mode === "group") { const g = norm(raw); return all.filter((o) => norm(o).includes(g)); }
+  return all.filter((o) => o.toLowerCase().includes(raw.toLowerCase()));
+}
+function openList() {
+  const opts = visibleOptions();
+  const raw = input.value.trim();
+  listbox.innerHTML = "";
+  optionNodes = [];
+  active = -1;
+  if (!opts.length) {
+    listbox.innerHTML = `<li class="dbt-opt-empty">Нічого не знайдено</li>`;
+  } else {
+    opts.slice(0, MAX_OPTIONS).forEach((o, i) => {
+      const li = document.createElement("li");
+      li.className = "dbt-opt";
+      li.id = `dbt-opt-${i}`;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.innerHTML = state.mode === "group" ? esc(o) : highlight(o, raw);
+      // mousedown (а не click), щоб вибір відбувся до blur поля
+      li.addEventListener("mousedown", (ev) => { ev.preventDefault(); choose(o); });
+      listbox.appendChild(li);
+      optionNodes.push(li);
+    });
+    if (opts.length > MAX_OPTIONS) {
+      const more = document.createElement("li");
+      more.className = "dbt-opt-more";
+      more.textContent = `Ще ${opts.length - MAX_OPTIONS} — уточніть запит`;
+      listbox.appendChild(more);
+    }
+  }
+  listbox.hidden = false;
+  input.setAttribute("aria-expanded", "true");
+}
+function closeList() {
+  listbox.hidden = true;
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+  active = -1;
+}
+function setActive(i: number) {
+  if (!optionNodes.length) return;
+  active = (i + optionNodes.length) % optionNodes.length;
+  optionNodes.forEach((n, k) => n.setAttribute("aria-selected", String(k === active)));
+  optionNodes[active].scrollIntoView({ block: "nearest" });
+  input.setAttribute("aria-activedescendant", optionNodes[active].id);
+}
+function choose(value: string) {
+  input.value = value;
+  state.q = value;
+  closeList();
+  renderResults();
 }
 
-groupInput.addEventListener("input", () => { state.group = groupInput.value; render(); });
-teacherInput.addEventListener("input", () => { state.teacher = teacherInput.value; render(); });
-deptSelect.addEventListener("change", () => { state.dept = deptSelect.value; render(); });
-streamsBox.addEventListener("change", () => { state.streams = streamsBox.checked; render(); });
-resetBtn.addEventListener("click", () => {
-  Object.assign(state, { group: "", dept: "", teacher: "", day: "", streams: false });
-  groupInput.value = ""; teacherInput.value = ""; deptSelect.value = ""; streamsBox.checked = false;
-  render();
+input.addEventListener("focus", openList);
+input.addEventListener("click", () => { if (listbox.hidden) openList(); });
+input.addEventListener("input", () => { state.q = input.value; openList(); renderResults(); });
+input.addEventListener("keydown", (ev) => {
+  if (ev.key === "ArrowDown") { ev.preventDefault(); if (listbox.hidden) openList(); setActive(active + 1); }
+  else if (ev.key === "ArrowUp") { ev.preventDefault(); if (listbox.hidden) openList(); setActive(active - 1); }
+  else if (ev.key === "Enter") { if (active >= 0 && optionNodes[active]) { ev.preventDefault(); choose(optionNodes[active].textContent || ""); } else closeList(); }
+  else if (ev.key === "Escape") closeList();
+});
+input.addEventListener("blur", closeList);
+clearBtn.addEventListener("mousedown", (ev) => {
+  ev.preventDefault();
+  input.value = ""; state.q = ""; renderResults(); input.focus(); openList();
+});
+streamsBox.addEventListener("change", () => { state.streams = streamsBox.checked; renderResults(); });
+
+function setMode(mode: Mode, keepValue = false) {
+  state.mode = mode;
+  if (!keepValue) { state.q = ""; input.value = ""; state.streams = false; streamsBox.checked = false; }
+  modesEl.querySelectorAll<HTMLButtonElement>(".dbt-pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  labelEl.textContent = MODE_META[mode].label;
+  input.placeholder = MODE_META[mode].placeholder;
+  closeList();
+  renderResults();
+}
+modesEl.querySelectorAll<HTMLButtonElement>(".dbt-pill").forEach((b) => {
+  b.addEventListener("click", () => { setMode(b.dataset.mode as Mode); input.focus(); });
 });
 
-// Відновлення фільтрів із посилання (?group=…&dept=…&teacher=…&day=…).
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (state.q.trim()) {
+    p.set("by", state.mode);
+    p.set("q", state.q.trim());
+    if (state.streams) p.set("streams", "1");
+  }
+  const s = p.toString();
+  history.replaceState(null, "", location.pathname + (s ? `?${s}` : ""));
+}
+
+// Відновлення з посилання: ?by=group|dept|teacher&q=… (старі ?group= / ?dept= / ?teacher= теж працюють — береться перший).
 {
   const p = new URLSearchParams(location.search);
-  state.group = p.get("group") ?? "";
-  state.dept = p.get("dept") ?? "";
-  state.teacher = p.get("teacher") ?? "";
-  state.day = p.get("day") ?? "";
+  let mode: Mode = "group", q = p.get("q") ?? "";
+  const by = p.get("by");
+  if (by === "group" || by === "dept" || by === "teacher") mode = by;
+  else for (const m of ["group", "dept", "teacher"] as Mode[]) { const v = p.get(m); if (v) { mode = m; q = v; break; } }
   state.streams = p.get("streams") === "1";
-  groupInput.value = state.group;
-  teacherInput.value = state.teacher;
-  deptSelect.value = state.dept;
   streamsBox.checked = state.streams;
+  state.q = q; input.value = q;
+  setMode(mode, true);
 }
-render();
 </script>
