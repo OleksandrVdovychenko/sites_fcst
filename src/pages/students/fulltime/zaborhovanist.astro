@@ -55,8 +55,14 @@ const clientData = { entries: data.entries, options };
       </label>
     </div>
 
+    <div class="dbt-bar">
+      <p class="dbt-count" id="dbt-count" aria-live="polite"></p>
+      <div class="dbt-view" id="dbt-view" role="group" aria-label="Вигляд розкладу" hidden>
+        <button type="button" class="dbt-pill" data-view="list" aria-pressed="true">Список</button>
+        <button type="button" class="dbt-pill" data-view="cal" aria-pressed="false">Календар</button>
+      </div>
+    </div>
     <div class="dbt-days" id="dbt-days" role="navigation" aria-label="Перейти до дня" hidden></div>
-    <p class="dbt-count" id="dbt-count" aria-live="polite"></p>
     <div id="dbt-results"></div>
     <noscript><p class="dbt-empty">Для пошуку потрібен JavaScript. Графіки кафедр у вигляді документів — нижче.</p></noscript>
   </section>
@@ -112,9 +118,12 @@ h2.display { color: var(--deep); font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 
 .dbt-check { display: inline-flex; gap: 8px; align-items: center; font-size: .86rem; color: #404869; margin-top: 14px; }
 .dbt-check[hidden] { display: none; }
 
-.dbt-days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.dbt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 10px; }
+.dbt-view { display: flex; gap: 8px; }
+.dbt-view[hidden] { display: none; }
+.dbt-days { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
 .dbt-days[hidden] { display: none; }
-.dbt-count { font-size: .84rem; color: var(--muted); margin: 16px 0 10px; }
+.dbt-count { font-size: .84rem; color: var(--muted); margin: 0; }
 
 .dbt-originals p { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
 .dbt-originals-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 24px; }
@@ -165,6 +174,44 @@ h2.display { color: var(--deep); font-size: clamp(1.2rem, 3vw, 1.5rem); margin: 
 .dbt-meta code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--tint); padding: 1px 6px; border-radius: 4px; color: var(--deep); }
 .dbt-badge { display: inline-block; font-size: .66rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: var(--signal); padding: 2px 8px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
 
+/* Календарний вигляд */
+.dbt-cal { margin-top: 6px; }
+.dbt-cal + .dbt-cal { margin-top: 26px; }
+.dbt-cal > h2 { font-size: 1rem; color: var(--deep); margin: 0 0 10px; text-transform: capitalize; }
+.dbt-cal-grid {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden;
+}
+.dbt-cal-wd { background: var(--tint); color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; text-align: center; padding: 8px 4px; }
+.dbt-cal-cell {
+  appearance: none; font: inherit; text-align: left; border: 0; background: #fff; color: var(--ink);
+  min-height: 112px; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  position: relative; cursor: default;
+}
+.dbt-cal-cell.is-out { background: var(--tint); color: var(--muted); }
+.dbt-cal-cell.is-weekend { background: color-mix(in srgb, var(--tint) 60%, #fff); }
+.dbt-cal-cell.has-events { cursor: pointer; }
+.dbt-cal-cell.has-events:hover { background: color-mix(in srgb, var(--sky) 10%, #fff); }
+.dbt-cal-cell.is-selected { outline: 3px solid var(--primary); outline-offset: -3px; background: color-mix(in srgb, var(--primary) 7%, #fff); z-index: 1; }
+.dbt-cal-num { font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dbt-cal-cell.has-events .dbt-cal-num { color: var(--deep); }
+.dbt-cal-ev {
+  display: block; width: 100%; font-size: .72rem; line-height: 1.25; padding: 3px 5px; border-radius: 4px;
+  background: var(--tint); border-left: 3px solid var(--sky); color: #39406a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dbt-cal-ev b { color: var(--deep); font-weight: 800; margin-right: 3px; }
+.dbt-cal-more { font-size: .7rem; font-weight: 700; color: var(--primary); }
+.dbt-cal-badge { display: none; }
+.dbt-cal-detail { margin-top: 22px; }
+
+@media (max-width: 700px) {
+  .dbt-cal-cell { min-height: 54px; align-items: center; padding: 6px 2px; }
+  .dbt-cal-ev, .dbt-cal-more { display: none; }
+  .dbt-cal-badge {
+    display: inline-block; min-width: 22px; text-align: center; font-size: .72rem; font-weight: 800;
+    color: #fff; background: var(--primary); border-radius: 12px; padding: 2px 6px;
+  }
+}
 @media (max-width: 560px) {
   .dbt-item { grid-template-columns: 1fr; gap: 6px; }
 }
@@ -205,6 +252,7 @@ const MODE_META: Record<Mode, { label: string; placeholder: string }> = {
   dept: { label: "Кафедра", placeholder: "Назва кафедри" },
   teacher: { label: "Викладач", placeholder: "Прізвище, наприклад Колганова" },
 };
+const MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"];
 const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const WEEKDAYS = ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"];
 const WD_SHORT = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
@@ -227,7 +275,10 @@ const dayShort = (iso: string) => {
 };
 
 // Один критерій: mode + query. Жодних комбінацій.
-const state: { mode: Mode; q: string; streams: boolean } = { mode: "group", q: "", streams: false };
+const viewEl = document.getElementById("dbt-view") as HTMLElement;
+const state: { mode: Mode; q: string; streams: boolean; view: "list" | "cal"; selDay: string } = {
+  mode: "group", q: "", streams: false, view: "list", selDay: "",
+};
 
 function matches(e: Entry) {
   const raw = state.q.trim();
@@ -260,11 +311,56 @@ function renderItem(e: Entry) {
   </article>`;
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+const evLabel = (e: Entry) => (e.time ? e.time : e.pairs.length ? `${e.pairs.join(",")} п.` : "—");
+
+function renderCalendar(byDay: Map<string, Entry[]>) {
+  const dates = [...byDay.keys()].sort();
+  if (!byDay.has(state.selDay)) state.selDay = dates[0];
+  const months = [...new Set(dates.map((d) => d.slice(0, 7)))];
+  let html = "";
+  for (const ym of months) {
+    const [y, m] = ym.split("-").map(Number);
+    const first = new Date(Date.UTC(y, m - 1, 1));
+    const lead = (first.getUTCDay() + 6) % 7; // понеділок = 0
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const total = Math.ceil((lead + daysInMonth) / 7) * 7;
+    html += `<div class="dbt-cal"><h2>${MONTHS_NOM[m - 1]} ${y}</h2><div class="dbt-cal-grid" role="grid">`;
+    html += ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((w) => `<div class="dbt-cal-wd" role="columnheader">${w}</div>`).join("");
+    for (let i = 0; i < total; i++) {
+      const dt = new Date(Date.UTC(y, m - 1, 1 - lead + i));
+      const iso = isoOf(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+      const out = dt.getUTCMonth() !== m - 1;
+      const evs = out ? undefined : byDay.get(iso);
+      const cls = ["dbt-cal-cell", out ? "is-out" : "", i % 7 >= 5 ? "is-weekend" : "", evs ? "has-events" : "", evs && iso === state.selDay ? "is-selected" : ""].filter(Boolean).join(" ");
+      const chips = evs ? evs.slice(0, 3).map((e) => `<span class="dbt-cal-ev" title="${esc(e.subject)}"><b>${esc(evLabel(e))}</b>${esc(e.subject)}</span>`).join("") : "";
+      const more = evs && evs.length > 3 ? `<span class="dbt-cal-more">+ ще ${evs.length - 3}</span>` : "";
+      const badge = evs ? `<span class="dbt-cal-badge">${evs.length}</span>` : "";
+      html += evs
+        ? `<button type="button" class="${cls}" data-day="${iso}" aria-label="${esc(dayLabel(iso))}: занять ${evs.length}"><span class="dbt-cal-num">${dt.getUTCDate()}</span>${chips}${more}${badge}</button>`
+        : `<div class="${cls}"><span class="dbt-cal-num">${dt.getUTCDate()}</span></div>`;
+    }
+    html += `</div></div>`;
+  }
+  const sel = byDay.get(state.selDay)!;
+  html += `<section class="dbt-day dbt-cal-detail" id="dbt-cal-detail"><h2>${esc(dayLabel(state.selDay))}</h2><div class="dbt-list">${sel.map(renderItem).join("")}</div></section>`;
+  resultsEl.innerHTML = html;
+  resultsEl.querySelectorAll<HTMLButtonElement>(".dbt-cal-cell.has-events").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.selDay = b.dataset.day!;
+      renderCalendar(byDay);
+      document.getElementById("dbt-cal-detail")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+}
+
 function renderResults() {
   streamsWrap.hidden = !(state.mode === "group" && state.q.trim());
   clearBtn.hidden = !state.q;
   daysEl.hidden = true;
   daysEl.innerHTML = "";
+  viewEl.hidden = true;
 
   if (!state.q.trim()) {
     countEl.textContent = `Усього занять у графіку: ${ENTRIES.length}`;
@@ -283,6 +379,14 @@ function renderResults() {
   const byDay = new Map<string, Entry[]>();
   rows.forEach((e) => { (byDay.get(e.date) ?? byDay.set(e.date, []).get(e.date)!).push(e); });
   const dates = [...byDay.keys()].sort();
+  viewEl.hidden = false;
+  viewEl.querySelectorAll<HTMLButtonElement>(".dbt-pill").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+
+  if (state.view === "cal") {
+    renderCalendar(byDay);
+    syncUrl();
+    return;
+  }
   resultsEl.innerHTML = dates.map((d) =>
     `<section class="dbt-day" id="dbt-day-${d}"><h2>${esc(dayLabel(d))}</h2><div class="dbt-list">${byDay.get(d)!.map(renderItem).join("")}</div></section>`,
   ).join("");
@@ -398,12 +502,17 @@ modesEl.querySelectorAll<HTMLButtonElement>(".dbt-pill").forEach((b) => {
   b.addEventListener("click", () => { setMode(b.dataset.mode as Mode); input.focus(); });
 });
 
+viewEl.querySelectorAll<HTMLButtonElement>(".dbt-pill").forEach((b) => {
+  b.addEventListener("click", () => { state.view = b.dataset.view as "list" | "cal"; renderResults(); });
+});
+
 function syncUrl() {
   const p = new URLSearchParams();
   if (state.q.trim()) {
     p.set("by", state.mode);
     p.set("q", state.q.trim());
     if (state.streams) p.set("streams", "1");
+    if (state.view === "cal") p.set("view", "cal");
   }
   const s = p.toString();
   history.replaceState(null, "", location.pathname + (s ? `?${s}` : ""));
@@ -417,6 +526,7 @@ function syncUrl() {
   if (by === "group" || by === "dept" || by === "teacher") mode = by;
   else for (const m of ["group", "dept", "teacher"] as Mode[]) { const v = p.get(m); if (v) { mode = m; q = v; break; } }
   state.streams = p.get("streams") === "1";
+  state.view = p.get("view") === "cal" ? "cal" : "list";
   streamsBox.checked = state.streams;
   state.q = q; input.value = q;
   setMode(mode, true);
