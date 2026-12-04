@@ -59,6 +59,10 @@ Access (`@kai.edu.ua`), список/створення/редагування/�
 - **`INFRASTRUCTURE.md`** — повний перелік акаунтів і сервісів (GitHub,
   Cloudflare Pages, Cloudflare Zero Trust, Google) для міграції з особистих
   акаунтів власника на університетські.
+- **`docs/01-PRODUCTION-LAUNCH.md`** — перехід у продакшн: акаунти університету, домен,
+  Cloudflare чи сервер університету. **`docs/02-EDITORS-AND-DEVELOPERS-GUIDE.md`** — інструкція
+  для редакторів і розробників (Claude/Codex/Copilot). **`docs/03-NEWS-DATABASE-RESEARCH.md`** —
+  дослідження БД для новин.
 
 ## Наступні кроки (для агента чи розробника)
 - `src/data/nav.json` + компонент `<Nav>` з повним мега-меню (замість спрощеного в Base).

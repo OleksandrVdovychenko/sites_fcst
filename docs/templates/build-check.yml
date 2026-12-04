@@ -1,0 +1,23 @@
+# ШАБЛОН (не активний). Щоб увімкнути — скопіюйте в .github/workflows/build-check.yml.
+# Перевіряє, що сайт збирається на кожному Pull Request. Цю перевірку потім
+# можна зробити обов'язковою в Ruleset для main (docs/01-PRODUCTION-LAUNCH.md, розд. 3.5).
+name: Build check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build

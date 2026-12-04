@@ -1,0 +1,69 @@
+# ШАБЛОН (не активний, НЕ перевірений на сервері університету).
+# Варіант B із docs/01-PRODUCTION-LAUNCH.md, розд. 6: після пуша в main зібрати сайт
+# і залити готову папку dist/ на сервер університету.
+#
+# Щоб увімкнути:
+#  1. Скопіюйте в .github/workflows/deploy-university.yml.
+#  2. ІТ-служба надає: хост, порт, логін, шлях до папки сайту, SSH-ключ (або пароль SFTP/FTPS).
+#  3. У GitHub: Settings → Secrets and variables → Actions додайте секрети
+#     UNI_HOST, UNI_USER, UNI_PASSWORD (для FTPS/SFTP) або UNI_SSH_KEY (для rsync).
+#  4. Оберіть ОДИН із двох способів нижче (видаліть другий).
+#  5. Якщо файрвол університету дозволяє лише відомі IP — GitHub-runner'и не пройдуть;
+#     тоді self-hosted runner усередині мережі або pull-схема (docs/templates/server-pull.sh).
+#  6. ПЕРШИЙ запуск — на тестовій папці/піддомені, не на бойовому сайті.
+#  Версії дій перевірте на актуальні (вони тут як приклад).
+name: Deploy to university server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-university
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      # ── Спосіб 1: FTPS/SFTP (підходить для shared-хостингу без rsync) ──────────────
+      - name: Upload dist/ over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.UNI_HOST }}
+          username: ${{ secrets.UNI_USER }}
+          password: ${{ secrets.UNI_PASSWORD }}
+          protocol: ftps            # ftp | ftps | sftp
+          local-dir: ./dist/
+          server-dir: /public_html/ # ← уточнити в ІТ; НЕ вказуйте корінь, якщо там інші сайти
+          dry-run: true             # першого разу — тільки показати, що змінилося; потім false
+
+      # ── Спосіб 2: rsync по SSH (якщо є SSH і rsync на сервері) ─────────────────────
+      # - name: rsync dist/
+      #   uses: Burnett01/rsync-deployments@7.0.1
+      #   with:
+      #     switches: -avzr --delete --dry-run   # прибрати --dry-run після перевірки
+      #     path: dist/
+      #     remote_path: /var/www/fcst/          # ← уточнити в ІТ
+      #     remote_host: ${{ secrets.UNI_HOST }}
+      #     remote_user: ${{ secrets.UNI_USER }}
+      #     remote_key: ${{ secrets.UNI_SSH_KEY }}
+
+# Примітки:
+#  • --delete / синхронізація видаляє на сервері файли, яких немає в dist/. Не вказуйте
+#    папку, де лежать чужі файли (напр. фото, завантаження), — спершу dry-run.
+#  • Редиректи: public/_redirects діє лише на Cloudflare. Для Apache/Nginx потрібен
+#    окремий .htaccess / конфіг (docs/01-PRODUCTION-LAUNCH.md, розд. 6.2).
+#  • Адмінка /admin/ на звичайному сервері не працює — лишається на Cloudflare.
