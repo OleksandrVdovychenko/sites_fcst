@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Перехід сайту ФКНТ на хмарний хостинг — план дій</title>
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.38 Arial, "Segoe UI", sans-serif; color: #1a1a1a; margin: 0; }
+  .hero { background: #1f4e79; color: #fff; padding: 11pt 14pt; border-radius: 4pt; margin-bottom: 8pt; }
+  .hero h1 { font-size: 17pt; margin: 0 0 3pt; }
+  .hero p { margin: 0; font-size: 10.5pt; color: #dbe6f1; }
+  h2 { font-size: 12.5pt; margin: 11pt 0 5pt; color: #1f4e79; border-bottom: 1.5px solid #1f4e79; padding-bottom: 2pt; }
+  p { margin: 0 0 4pt; }
+  .step { display: flex; gap: 9pt; margin-bottom: 5pt; page-break-inside: avoid; }
+  .num { flex: 0 0 22pt; height: 22pt; border-radius: 50%; background: #1f4e79; color: #fff; font-weight: bold; text-align: center; line-height: 22pt; font-size: 11pt; margin-top: 1pt; }
+  .body { flex: 1; }
+  .body b.t { font-size: 11pt; }
+  .chip { display: inline-block; font-size: 8.5pt; font-weight: bold; padding: 0 5pt; border-radius: 8pt; margin-left: 3pt; color: #fff; vertical-align: 1pt; }
+  .dean { background: #b45f06; } .it { background: #2e7d32; } .dev { background: #1f4e79; }
+  .cols { display: flex; gap: 10pt; }
+  .col { flex: 1; border: 1px solid #c9d3de; border-radius: 4pt; padding: 6pt 9pt 3pt; page-break-inside: avoid; }
+  .col h3 { font-size: 11pt; margin: 0 0 4pt; }
+  .col ol { margin: 0 0 4pt; padding-left: 16pt; }
+  .col li { margin-bottom: 3pt; }
+  .note { background: #f4f6f8; border-left: 4px solid #1f4e79; padding: 5pt 9pt; margin: 5pt 0; }
+  .legend { font-size: 9pt; color: #555; margin: 0 0 4pt; }
+  ul { margin: 0 0 4pt; padding-left: 16pt; } li { margin-bottom: 2pt; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Новий сайт ФКНТ: перехід на хмарний хостинг</h1>
+  <p>Послідовність дій для деканату та ІТ-служби. Пілот для хмарної платформи всього університету.</p>
+</div>
+
+<p>Новий сайт факультету готовий: він швидкий, не потребує бази даних і серверів, оновлюється автоматично зі сховища коду. На поточному обсязі хостинг (Cloudflare) безкоштовний. Для запуску потрібні кілька рішень деканату та одна дія ІТ-служби.</p>
+
+<h2>Частина 1. Запуск сайту ФКНТ: що за чим</h2>
+<p class="legend">Позначки: <span class="chip dean">Декан</span> <span class="chip it">ІТ</span> <span class="chip dev">Розробник</span></p>
+
+<div class="step"><div class="num">1</div><div class="body"><b class="t">Рішення «запускаємо»</b> <span class="chip dean">Декан</span><br>
+Погодити перехід, призначити другого відповідального власника сайту, надати список редакторів.</div></div>
+
+<div class="step"><div class="num">2</div><div class="body"><b class="t">Акаунти закладу замість особистих</b> <span class="chip it">ІТ</span> <span class="chip dean">Декан</span><br>
+ІТ видає службову електронну скриньку (не особисту). На неї реєструються GitHub-організація та Cloudflare. Власників щонайменше двоє, з двофакторним входом, щоб сайт не залежав від однієї людини.</div></div>
+
+<div class="step"><div class="num">3</div><div class="body"><b class="t">Перенесення коду та налаштувань</b> <span class="chip dev">Розробник</span><br>
+Код, хостинг, вхід в адмінку новин і ключі доступу переносяться на нові акаунти. Перевірка роботи на технічній адресі.</div></div>
+
+<div class="step"><div class="num">4</div><div class="body"><b class="t">Перевірка змісту</b> <span class="chip dean">Декан</span><br>
+Переглянути сайт, підтвердити публікацію списків груп із ПІБ студентів, навчити редакторів (приблизно 30 хвилин).</div></div>
+
+<div class="step"><div class="num">5</div><div class="body"><b class="t">Перемикання адреси fcst.kai.edu.ua</b> <span class="chip it">ІТ</span><br>
+За добу зменшити TTL до 300 с. У день запуску видалити записи A та AAAA для <b>fcst</b> і додати запис <b>CNAME → sites-fcst.pages.dev</b>. Доступ до серверів не потрібен.</div></div>
+
+<div class="step"><div class="num">6</div><div class="body"><b class="t">Запуск і резерв</b> <span class="chip dev">Розробник</span> <span class="chip it">ІТ</span><br>
+Перевірка сайту та HTTPS. Відкат за хвилини: ІТ повертає старі записи. Старий WordPress лишається на 2–4 тижні, потім його вимикають.</div></div>
+
+<h2>Мінімум питань для погодження</h2>
+<div class="cols">
+  <div class="col">
+    <h3><span class="chip dean">Декан</span> 4 питання</h3>
+    <ol>
+      <li>Чи погоджуєте перехід на новий сайт і хмарний хостинг?</li>
+      <li>Хто другий власник сайту (відповідальна особа)?</li>
+      <li>Хто з працівників публікує новини (ПІБ, адреса @kai.edu.ua)?</li>
+      <li>Чи узгоджена публікація ПІБ студентів у списках груп?</li>
+    </ol>
+  </div>
+  <div class="col">
+    <h3><span class="chip it">ІТ</span> 5 питань</h3>
+    <ol>
+      <li>Хто керує DNS-зоною kai.edu.ua і чи можна замінити A/AAAA для fcst на CNAME?</li>
+      <li>Чи є в зоні CAA-записи, що обмежують видачу сертифікатів HTTPS?</li>
+      <li>Чи можна отримати службову скриньку для акаунтів GitHub і Cloudflare?</li>
+      <li>Чи має університет власну GitHub-організацію? Якщо ні, створюємо факультетську.</li>
+      <li>Коли можливе вікно змін? Чи залишити WordPress на 2–4 тижні на окремому піддомені?</li>
+    </ol>
+  </div>
+</div>
+
+<h2 class="pb">Частина 2. Від факультету до всього КАІ</h2>
+<p>Сайт ФКНТ можна зробити пілотом: ту саму схему легко повторити для інших підрозділів. Нижче послідовність, яка дозволяє перейти від одного сайту до платформи університету.</p>
+
+<div class="step"><div class="num">A</div><div class="body"><b class="t">Акаунти на рівні університету</b> <span class="chip it">ІТ</span> <span class="chip dean">Декан</span><br>
+Вирішити, що власником GitHub-організації та Cloudflare є <b>університет</b> (ІТ КАІ), а не факультет чи окрема людина. Один акаунт, багато сайтів: кожен підрозділ це окремий проєкт зі своїм репозиторієм і своїми редакторами.</div></div>
+
+<div class="step"><div class="num">B</div><div class="body"><b class="t">Пілот: сайт ФКНТ</b> <span class="chip dev">Розробник</span><br>
+Частина 1 цього документа. Результат: готова перевірена схема, інструкція для редакторів, перелік вимог до ІТ.</div></div>
+
+<div class="step"><div class="num">C</div><div class="body"><b class="t">Наступний крок: сайт Вченої ради</b> <span class="chip dev">Розробник</span> <span class="chip it">ІТ</span><br>
+Беремо шаблон сайту ФКНТ, створюємо окремий проєкт, піддомен і групу редакторів. Для ІТ це той самий запит: один CNAME-запис.</div></div>
+
+<div class="step"><div class="num">D</div><div class="body"><b class="t">Тиражування на інші підрозділи</b> <span class="chip dean">Декан</span> <span class="chip dev">Розробник</span><br>
+Кафедри, інститути та центри підключаються за готовим шаблоном. Кожен підрозділ призначає відповідальну особу й редакторів. Централізовано лишаються акаунти та домен.</div></div>
+
+<h2>Що вирішити на рівні університету</h2>
+<div class="cols">
+  <div class="col">
+    <h3>Правила та відповідальність</h3>
+    <ul>
+      <li>Власники акаунтів: щонайменше двоє, двофакторний вхід.</li>
+      <li>Хто видає й забирає доступ редакторам (одне місце, один список).</li>
+      <li>Щорічна заміна ключа доступу до коду: це календарне нагадування.</li>
+      <li>Резервні копії: уся історія змін зберігається в сховищі коду.</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h3>Питання до керівництва та ІТ КАІ</h3>
+    <ul>
+      <li>Чи дозволяє політика університету розміщувати публічні сайти у хмарі США (Cloudflare, GitHub)? Для відкритого контенту це зазвичай прийнятно. Персональні дані варто публікувати лише свідомо й узгоджено.</li>
+      <li>Чи може університет скористатися безкоштовною програмою GitHub для освіти? Уточнюється через заяву закладу.</li>
+      <li>Хто платить, якщо безкоштовних лімітів стане замало? Для сайтів такого типу це малоймовірно.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note"><b>Що отримує університет:</b> швидкі сайти без обслуговування серверів і оновлень WordPress, безкоштовний хостинг, прозору історію змін і єдину схему для всіх підрозділів.</div>
+
+</body>
+</html>
